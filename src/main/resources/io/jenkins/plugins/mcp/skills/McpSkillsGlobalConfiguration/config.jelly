@@ -1,0 +1,8 @@
+<?jelly escape-by-default='true'?>
+<j:jelly xmlns:j="jelly:core" xmlns:f="/lib/form">
+    <f:section title="${%MCP Skills}">
+        <f:entry title="${%Skill directories}">
+            <f:repeatableProperty field="directories" add="${%Add directory}" minimum="0" header="${%Directory}"/>
+        </f:entry>
+    </f:section>
+</j:jelly>

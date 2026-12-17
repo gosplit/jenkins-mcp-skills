@@ -1,0 +1,4 @@
+<?jelly escape-by-default='true'?>
+<div>
+    Lets Jenkins administrators manage Agent Skills (SKILL.md) and serve them through the MCP Server plugin.
+</div>

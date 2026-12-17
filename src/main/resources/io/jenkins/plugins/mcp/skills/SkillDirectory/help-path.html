@@ -1,0 +1,16 @@
+<div>
+    <p>
+        A directory on the Jenkins controller that contains skills. Use an absolute path, or a path relative to
+        <code>JENKINS_HOME</code>: <code>skills</code> means <code>$JENKINS_HOME/skills</code>, for example
+        <code>C:\ProgramData\Jenkins\.jenkins\skills</code> on Windows or <code>/var/jenkins_home/skills</code> in the
+        official container image. A relative path is resolved every time skills are read, so it keeps working if
+        <code>JENKINS_HOME</code> moves. Environment variables such as <code>${JENKINS_HOME}</code> are not expanded.
+    </p>
+    <p>
+        Every subdirectory that contains a <code>SKILL.md</code> is served as a skill, and its path relative to this
+        directory becomes the skill path, for example <code>&lt;directory&gt;/acme/refunds/SKILL.md</code> is
+        <code>skill://acme/refunds/SKILL.md</code>. The <code>name</code> in the frontmatter must equal the last
+        directory name. Changes on disk are picked up without restarting Jenkins. Symbolic links are ignored, and
+        invalid skills are skipped with a warning in the Jenkins log.
+    </p>
+</div>
