@@ -234,7 +234,10 @@ class SkillsMcpIntegrationTest {
         User.getById("alice", true);
 
         String resource = "{\"uri\":\"skill://acme/refunds/SKILL.md\"}";
-        assertFalse(statelessCall(j, "alice", "resources/read", resource).contains("from disk"));
+        String asAlice = statelessCall(j, "alice", "resources/read", resource);
+        assertFalse(asAlice.contains("from disk"), asAlice);
+        // Quoted in the upstream issue draft: the handler runs as anonymous although alice authenticated.
+        assertTrue(asAlice.contains("anonymous is missing the Overall/Read permission"), asAlice);
         assertFalse(statelessCall(j, null, "resources/read", resource).contains("from disk"));
 
         String tool = "{\"name\":\"read_jenkins_skill\",\"arguments\":{\"path\":\"acme/refunds\"}}";

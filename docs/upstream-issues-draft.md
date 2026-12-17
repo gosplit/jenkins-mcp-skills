@@ -3,52 +3,54 @@
 Not part of the plugin. Post at https://github.com/jenkinsci/mcp-server-plugin/issues as two separate issues,
 the bug first. Copy only the text under **Body**. Delete this file before the hosting request.
 
+Checked against mcp-server 0.245.v64e23a_245de3 (after #340). Related but different: #208 (tools run as
+anonymous) and #227 (filter order, fixed by #270).
+
 ---
 
 ## Issue 1 (bug)
 
-**Title:** Resource handlers run as anonymous on the stateless endpoint
+**Title:** Older clients on /mcp-server/stateless: resource handlers run as anonymous
 
 **Body:**
 
-`Endpoint#convertToStatelessResources` calls the resource handler with a `null` exchange, so the handler cannot
-see the caller, and `Jenkins.getAuthentication2()` is anonymous on that thread:
+On `/mcp-server/stateless`, clients that do not send `MCP-Protocol-Version: 2026-07-28` reach resource handlers
+through `Endpoint#convertToStatelessResources`, which passes a `null` exchange:
 
 ```java
 (context, request) -> resource.readHandler().apply(null, request)
 ```
 
-Tools do not have this problem because `secureStatelessTool` restores the caller from the context.
+The handler cannot see the caller, and `Jenkins.getAuthentication2()` is anonymous on that thread. Tools are not
+affected because `secureStatelessTool` restores the caller.
 
-**To reproduce:** security on, anonymous read off. Register a resource whose handler calls
-`Jenkins.get().checkPermission(Jenkins.READ)`, then send `resources/read` to `/mcp-server/stateless` with Basic auth
-for a user who has Overall/Read.
+**To reproduce (0.245):** security on, anonymous read off. Register a resource whose handler calls
+`Jenkins.get().checkPermission(Jenkins.READ)`. Send `resources/read` to `/mcp-server/stateless` without an
+`MCP-Protocol-Version` header, with Basic auth for a user who has Overall/Read.
 
-**Result:** `anonymous is missing the Overall/Read permission`. The same request works on `/mcp-server/mcp`.
+**Result:** `anonymous is missing the Overall/Read permission`.
+The same read works on `/mcp-server/mcp`, and with a 2026-07-28 client on both endpoints.
 
-**Suggestion:** wrap resource handlers like programmatic tools (run as the captured caller, require
-`Jenkins.READ`) on every endpoint. I can send a PR with tests.
+**Suggestion:** pass the context through on this path (or wrap resource handlers like programmatic tools).
+I can send a PR with a test.
 
 ---
 
 ## Issue 2 (question)
 
-**Title:** Extension serving Agent Skills: separate plugin, and a public API for the caller?
+**Title:** Extension serving Agent Skills: separate plugin, and room for SEP-2640 methods?
 
 **Body:**
 
 I built [mcp-skills](https://github.com/gosplit/jenkins-mcp-skills), an `McpServerExtension` that serves Agent
-Skills (`SKILL.md`) from directories on the controller as tools and `skill://` resources. Before requesting
-hosting, two questions:
+Skills (`SKILL.md`) from directories on the controller as two tools and `skill://` resources. Thanks for #340;
+`ToolPermissions.authenticationOf` and 2026-07-28 support already solved two of my problems. Two questions before
+I request hosting:
 
 1. **Separate plugin, or part of `mcp-server`?** I will keep it separate unless you prefer otherwise.
-2. **Getting the caller.** The caller is in the transport context under `Endpoint.AUTHENTICATION`, but `Endpoint`
-   is restricted, so I copied the key string. Could the key, or a helper such as
-   `Authentication callerOf(McpTransportContext)`, become a supported API?
+2. **SEP-2640.** The Skills extension (`io.modelcontextprotocol/skills`) needs a capability entry and the
+   `skills/list` and `skills/get` methods on the 2026-07-28 server. Would you accept an extension point that lets
+   `McpServerExtension`s add a `McpFeature` to `ModernMcpServer`? I could send a PR.
 
-Smaller points, happy to open separate issues if useful:
-
-- `getSyncResources()` is collected once at startup, so resources added later appear only after a restart.
-  Allowing resource templates from extensions would fix this.
-- Is moving to the SDK 2.2 `modern` server planned? It would allow the Skills extension (SEP-2640,
-  `skills/list`, `skills/get`), which I could then contribute.
+One smaller point: `getSyncResources()` is collected once at startup, so resources added later appear only after a
+restart. Is that intended, or would resource templates from extensions be welcome?

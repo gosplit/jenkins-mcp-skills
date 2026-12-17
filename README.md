@@ -12,7 +12,7 @@ changes without restarting Jenkins.
 ## Requirements
 
 - Jenkins 2.541.3 or newer
-- [MCP Server plugin](https://plugins.jenkins.io/mcp-server/)
+- [MCP Server plugin](https://plugins.jenkins.io/mcp-server/) 0.245 or newer
 
 ## How agents see your skills
 
@@ -96,14 +96,14 @@ Changing the configuration needs Overall/Administer.
 - **The MCP Server plugin builds its resource list once, at startup.** A skill added later is available through
   the tools immediately, but appears in `resources/list` only after the MCP Server plugin restarts. Changes to the
   text of a listed skill are visible at once.
-- **Resource reads on the stateless endpoint (`/mcp-server/stateless`) are denied for everyone**, because the MCP
-  Server plugin does not pass the caller to resource handlers there. The tools work on every endpoint.
-- The caller's identity is read from a context key of the MCP Server plugin that is not a public API. If it changes,
-  resource reads fail closed.
+- **Older clients (before MCP 2026-07-28) cannot read resources on the stateless endpoint (`/mcp-server/stateless`)**:
+  the read is denied for everyone, because the MCP Server plugin does not pass the caller to resource handlers on that
+  path. Clients using MCP 2026-07-28 can read resources on both endpoints, and the tools work everywhere.
+- With MCP 2026-07-28 clients, a denied resource read is reported as "Internal error" rather than a permission error.
 - `read_jenkins_skill` returns the text inside the MCP Server plugin's standard result envelope
   (`{"status": ..., "result": ...}`).
-- Skills over MCP (SEP-2640) methods `skills/list` and `skills/get` are not implemented; they need support in the
-  MCP Server plugin's SDK.
+- Skills over MCP (SEP-2640) methods `skills/list` and `skills/get` are not implemented yet. The MCP Server plugin
+  supports MCP 2026-07-28 since 0.245, but does not yet let extensions add their own methods.
 
 ## Building
 

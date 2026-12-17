@@ -41,7 +41,7 @@
     <!-- Keep in sync with the mcp-server plugin: https://www.jenkins.io/doc/developer/plugin-development/choosing-jenkins-baseline/ -->
     <jenkins.baseline>2.541</jenkins.baseline>
     <jenkins.version>${jenkins.baseline}.3</jenkins.version>
-    <mcp-server.version>0.239.v76e7a_5993f38</mcp-server.version>
+    <mcp-server.version>0.245.v64e23a_245de3</mcp-server.version>
   </properties>
 
   <dependencyManagement>

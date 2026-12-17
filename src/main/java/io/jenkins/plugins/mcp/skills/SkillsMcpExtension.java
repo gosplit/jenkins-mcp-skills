@@ -5,6 +5,7 @@ import hudson.security.ACL;
 import io.jenkins.plugins.mcp.server.McpServerExtension;
 import io.jenkins.plugins.mcp.server.annotation.Tool;
 import io.jenkins.plugins.mcp.server.annotation.ToolParam;
+import io.jenkins.plugins.mcp.server.tool.ToolPermissions;
 import io.modelcontextprotocol.server.McpServerFeatures;
 import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpError;
@@ -31,13 +32,6 @@ public class SkillsMcpExtension implements McpServerExtension {
 
     static final String MIME_TYPE = "text/markdown";
 
-    /**
-     * Key under which the MCP Server plugin stores the caller in the transport context. Its {@code Endpoint}
-     * class is not available to other plugins, so the value is repeated here; if it changes, resource reads
-     * fall back to the thread's authentication and anonymous callers are denied (fail closed).
-     */
-    private static final String AUTHENTICATION_CONTEXT_KEY = "io.jenkins.plugins.mcp.server.Endpoint.authentication";
-
     @Override
     public List<McpServerFeatures.SyncResourceSpecification> getSyncResources() {
         return SkillCatalog.list().stream().map(SkillsMcpExtension::toResource).toList();
@@ -55,11 +49,10 @@ public class SkillsMcpExtension implements McpServerExtension {
 
     static McpSchema.ReadResourceResult readResource(
             McpSyncServerExchange exchange, McpSchema.ReadResourceRequest request) {
-        // Resource handlers are not wrapped by the MCP Server plugin, so authorize here and fail closed.
-        Authentication caller = null;
-        if (exchange != null && exchange.transportContext() != null) {
-            caller = (Authentication) exchange.transportContext().get(AUTHENTICATION_CONTEXT_KEY);
-        }
+        // Resource handlers are not wrapped by the MCP Server plugin, so authorize here and fail closed:
+        // without a caller on the context the thread's authentication is used, which is anonymous there.
+        Authentication caller =
+                exchange == null ? null : ToolPermissions.authenticationOf(exchange.transportContext());
         if (caller == null) {
             caller = Jenkins.getAuthentication2();
         }
